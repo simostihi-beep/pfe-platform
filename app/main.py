@@ -7,6 +7,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from app.core.config import settings
 from app.routers import (
     auth_router,
+    defenses_router,
     health_router,
     milestones_router,
     projects_router,
@@ -39,6 +40,7 @@ app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(projects_router)
 app.include_router(milestones_router)
+app.include_router(defenses_router)
 app.include_router(web_router)
 
 # Instrumentation Prometheus pour les métriques (/metrics)
