@@ -75,3 +75,18 @@ La CI GitHub Actions exécute 4 jobs bloquants sur chaque Pull Request :
 Un scan complet (pip-audit, Bandit, Trivy image + dépôt) tourne aussi chaque lundi (`security.yml`).
 Les actions de sécurité tierces sont **épinglées par SHA de commit** (jamais par tag mutable).
 
+---
+
+## 📦 Livraison continue (CD)
+
+Le workflow `cd.yml` construit l'image, la scanne avec Trivy **avant** publication, puis la pousse sur GHCR (`ghcr.io/simostihi-beep/pfe-platform`) :
+
+| Événement | Tags publiés | Environnement GitHub |
+|---|---|---|
+| push sur `develop` | `develop`, `sha-xxxxxxx` | `staging` |
+| tag `vX.Y.Z` | `X.Y.Z`, `X.Y`, `latest`, `sha-xxxxxxx` | `prod` (approbation manuelle) |
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0   # publie la version 1.0.0
+```
+
