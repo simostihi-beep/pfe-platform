@@ -15,8 +15,19 @@ BASE = {
 STRONG_KEY = "a" * 64
 
 
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch):
+    """
+    pydantic-settings lit aussi les variables d'environnement du processus
+    (ex. ENVIRONMENT=testing dans la CI) : on les retire pour tester les
+    valeurs par défaut quel que soit l'environnement d'exécution.
+    """
+    for field in Settings.model_fields:
+        monkeypatch.delenv(field, raising=False)
+
+
 def _settings(**overrides) -> Settings:
-    # _env_file=None : on ignore le .env local pour des tests déterministes
+    # _env_file=None : on ignore aussi le .env local
     return Settings(_env_file=None, **{**BASE, **overrides})
 
 
