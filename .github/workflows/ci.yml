@@ -6,6 +6,10 @@ on:
   push:
     branches: [develop]
 
+# Permissions minimales (plan §6.4)
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -58,10 +62,44 @@ jobs:
       - name: Run Alembic migrations
         run: alembic upgrade head
       - name: Run Pytest with Coverage
-        run: pytest --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=60
+        run: pytest --cov=app --cov-report=xml --cov-report=term-missing --cov-fail-under=75
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: coverage.xml
           if-no-files-found: ignore
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install security tools
+        run: pip install bandit pip-audit
+      - name: Bandit (analyse statique du code, severite >= medium)
+        run: bandit -r app -ll
+      - name: pip-audit (vulnerabilites des dependances)
+        run: pip-audit -r requirements.txt
+
+  build-scan:
+    name: build-scan
+    needs: [lint, test, security]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build de l'image Docker
+        run: docker build -t pfe-app:ci .
+      # Action epinglee par SHA de commit : les tags de trivy-action ont ete
+      # detournes en mars 2026 (GHSA-69fq-xp46-6x23). Ne jamais utiliser un tag mutable.
+      - name: Trivy (scan de l'image)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: pfe-app:ci
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
