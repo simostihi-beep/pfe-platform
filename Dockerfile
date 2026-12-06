@@ -30,6 +30,10 @@ COPY --chown=app:app app ./app
 COPY --chown=app:app alembic.ini .
 COPY --chown=app:app migrations ./migrations
 
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+ 
 USER app
 EXPOSE 8000
 

@@ -1,4 +1,4 @@
-.PHONY: help install dev lint format test coverage clean
+.PHONY: help install dev lint format test coverage security ci clean
 
 help:
 	@echo "Commandes disponibles :"
@@ -8,6 +8,8 @@ help:
 	@echo "  make format     - Reformate le code automatiquement"
 	@echo "  make test       - Exécute les tests unitaires et d'intégration"
 	@echo "  make coverage   - Exécute les tests avec rapport de couverture"
+	@echo "  make security   - Analyse de securite (Bandit + pip-audit)"
+	@echo "  make ci         - Reproduit la CI en local (lint + couverture + securite)"
 	@echo "  make clean      - Nettoie les fichiers de cache Python"
 
 install:
@@ -28,7 +30,13 @@ test:
 	pytest
 
 coverage:
-	pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=60
+	pytest --cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=75
+
+security:
+	bandit -r app -ll
+	pip-audit -r requirements.txt
+
+ci: lint coverage security
 
 clean:
 	rm -rf .pytest_cache .coverage coverage.xml

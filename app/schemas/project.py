@@ -48,6 +48,7 @@ class ProjectResponse(ProjectBase):
     status: ProjectStatus
     student_id: int
     supervisor_id: int | None = None
+    review_comment: str | None = None
     created_at: datetime
     student: UserResponse | None = None
     supervisor: UserResponse | None = None

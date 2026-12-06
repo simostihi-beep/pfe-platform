@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_user
 from app.core.security import create_access_token, get_password_hash, verify_password
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.token import LoginRequest, Token
-from app.schemas.user import UserCreate, UserResponse
+from app.schemas.user import RegisterRequest, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -19,8 +19,12 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     status_code=status.HTTP_201_CREATED,
     summary="Inscription d'un nouvel utilisateur",
 )
-def register(user_in: UserCreate, db: Session = Depends(get_db)):
-    """Crée un nouvel utilisateur avec mot de passe haché par bcrypt."""
+def register(user_in: RegisterRequest, db: Session = Depends(get_db)):
+    """
+    Crée un compte étudiant avec mot de passe haché par bcrypt.
+    Le rôle n'est jamais choisi par l'utilisateur (sinon élévation de privilèges) :
+    les encadrants et administrateurs sont créés par un admin via POST /users.
+    """
     existing_user = db.query(User).filter(User.email == user_in.email).first()
     if existing_user:
         raise HTTPException(
@@ -31,7 +35,7 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     user = User(
         email=user_in.email,
         full_name=user_in.full_name,
-        role=user_in.role,
+        role=UserRole.STUDENT,
         password_hash=get_password_hash(user_in.password),
     )
     db.add(user)
@@ -59,7 +63,8 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
         subject=user.id,
         role=user.role.value,
     )
-    return Token(access_token=access_token, token_type="bearer")
+    # nosec B106 : "bearer" est le type de jeton OAuth2, pas un mot de passe
+    return Token(access_token=access_token, token_type="bearer")  # nosec B106
 
 
 @router.get(

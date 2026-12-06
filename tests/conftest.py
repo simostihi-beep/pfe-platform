@@ -9,6 +9,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.core.security import create_access_token, get_password_hash
 from app.main import app
+from app.models.project import Project, ProjectStatus
 from app.models.user import User, UserRole
 
 # Utilisation d'une base SQLite en mémoire avec StaticPool pour les tests rapides et isolés
@@ -126,3 +127,34 @@ def admin_auth_headers(test_admin) -> dict[str, str]:
     """Headers d'authentification pour l'admin."""
     token = create_access_token(subject=test_admin.id, role=test_admin.role.value)
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def validated_project(db_session, test_student, test_supervisor) -> Project:
+    """Projet validé, encadré par test_supervisor (point de départ US3 à US5)."""
+    project = Project(
+        title="Plateforme PFE avec CI/CD",
+        description="Projet validé servant de base aux jalons et soutenances.",
+        status=ProjectStatus.VALIDATED,
+        student_id=test_student.id,
+        supervisor_id=test_supervisor.id,
+    )
+    db_session.add(project)
+    db_session.commit()
+    db_session.refresh(project)
+    return project
+
+
+def make_user(db_session, email: str, role: UserRole) -> tuple[User, dict[str, str]]:
+    """Crée un utilisateur supplémentaire et renvoie ses en-têtes d'authentification."""
+    user = User(
+        email=email,
+        password_hash=get_password_hash("password123"),
+        full_name=email.split("@")[0],
+        role=role,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    token = create_access_token(subject=user.id, role=user.role.value)
+    return user, {"Authorization": f"Bearer {token}"}

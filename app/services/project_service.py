@@ -160,6 +160,8 @@ class ProjectService:
                 )
 
             project.status = target_status
+            # Le commentaire est conservé pour que l'étudiant connaisse le motif (US2)
+            project.review_comment = status_in.comment
             if (
                 current_user.role == UserRole.SUPERVISOR
                 and target_status == ProjectStatus.VALIDATED
@@ -195,6 +197,13 @@ class ProjectService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="L'enseignant encadrant spécifié est introuvable",
+            )
+
+        # US3 : seul un projet validé peut recevoir un encadrant
+        if project.status != ProjectStatus.VALIDATED:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Seul un projet validé peut recevoir un encadrant",
             )
 
         project.supervisor_id = supervisor.id

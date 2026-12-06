@@ -49,3 +49,25 @@ docker compose up -d --build
 - **Application Web / API :** [http://localhost:8000](http://localhost:8000)
 - **Documentation OpenAPI :** [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Healthcheck :** [http://localhost:8000/health](http://localhost:8000/health)
+
+---
+
+## ✅ Qualité & Sécurité (reproduire la CI en local)
+
+```bash
+make install    # dépendances (prod + dev)
+make ci         # lint (Ruff + Black) + tests avec couverture ≥ 75 % + Bandit + pip-audit
+```
+
+La CI GitHub Actions exécute 4 jobs bloquants sur chaque Pull Request :
+
+| Job | Contenu |
+|---|---|
+| `lint` | Ruff, Black |
+| `test` | Migrations Alembic sur PostgreSQL, Pytest, couverture ≥ 75 % |
+| `security` | Bandit (code), pip-audit (dépendances) |
+| `build-scan` | Build de l'image Docker + scan Trivy (CRITICAL/HIGH) |
+
+Un scan complet (pip-audit, Bandit, Trivy image + dépôt) tourne aussi chaque lundi (`security.yml`).
+Les actions de sécurité tierces sont **épinglées par SHA de commit** (jamais par tag mutable).
+
