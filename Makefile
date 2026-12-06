@@ -1,4 +1,4 @@
-.PHONY: help install dev lint format test coverage security ci clean
+.PHONY: help install dev lint format test coverage security ci clean up down logs migrate
 
 help:
 	@echo "Commandes disponibles :"
@@ -11,6 +11,10 @@ help:
 	@echo "  make security   - Analyse de securite (Bandit + pip-audit)"
 	@echo "  make ci         - Reproduit la CI en local (lint + couverture + securite)"
 	@echo "  make clean      - Nettoie les fichiers de cache Python"
+	@echo "  make up         - Lance la stack Docker de dev (migrations comprises)"
+	@echo "  make down       - Arrête la stack Docker de dev"
+	@echo "  make logs       - Suit les logs de l'API"
+	@echo "  make migrate    - Rejoue les migrations Alembic dans Docker"
 
 install:
 	pip install -r requirements.txt -r requirements-dev.txt
@@ -41,3 +45,15 @@ ci: lint coverage security
 clean:
 	rm -rf .pytest_cache .coverage coverage.xml
 	find . -type d -name __pycache__ -exec rm -rf {} +
+
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f api
+
+migrate:
+	docker compose run --rm migrate

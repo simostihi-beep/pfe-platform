@@ -43,8 +43,12 @@ cp .env.example .env
 
 ### 4. Lancer la stack avec Docker Compose
 ```bash
-docker compose up -d --build
+docker compose up -d --build   # ou : make up
 ```
+
+Au démarrage, le service `migrate` applique les migrations Alembic (`alembic upgrade head`)
+puis s'arrête ; l'API ne démarre qu'une fois le schéma à jour. La base n'expose aucun port :
+elle n'est joignable que depuis le réseau Docker `backend`.
 
 - **Application Web / API :** [http://localhost:8000](http://localhost:8000)
 - **Documentation OpenAPI :** [http://localhost:8000/docs](http://localhost:8000/docs)
