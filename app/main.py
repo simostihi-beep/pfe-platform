@@ -11,6 +11,7 @@ from app.routers import (
     health_router,
     milestones_router,
     projects_router,
+    users_router,
     web_router,
 )
 
@@ -38,6 +39,7 @@ app.add_middleware(
 # Enregistrement des routers
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(users_router)
 app.include_router(projects_router)
 app.include_router(milestones_router)
 app.include_router(defenses_router)

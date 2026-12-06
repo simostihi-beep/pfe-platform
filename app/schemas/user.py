@@ -14,6 +14,16 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
+    """Création par un administrateur : le rôle est choisi."""
+
+    password: str = Field(..., min_length=6, max_length=100)
+
+
+class RegisterRequest(BaseModel):
+    """Inscription publique : pas de champ rôle, le compte est toujours étudiant."""
+
+    email: EmailStr
+    full_name: str = Field(..., min_length=2, max_length=255)
     password: str = Field(..., min_length=6, max_length=100)
 
 
