@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.core.config import settings
+from app.core.logging import configure_logging
+from app.core.middleware import request_context_middleware
 from app.routers import (
     auth_router,
     defenses_router,
@@ -15,17 +17,22 @@ from app.routers import (
     web_router,
 )
 
+configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description=(
         "Plateforme de gestion des projets de fin d'études (PFE) "
         "avec CI/CD, sécurité et observabilité. (ENSA Fès)"
     ),
-    version="1.0.0",
+    version=settings.APP_VERSION,
     debug=settings.DEBUG,
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+# Identifiant de requête + log d'accès JSON
+app.middleware("http")(request_context_middleware)
 
 # Configuration CORS
 app.add_middleware(
@@ -46,7 +53,10 @@ app.include_router(defenses_router)
 app.include_router(web_router)
 
 # Instrumentation Prometheus pour les métriques (/metrics)
-Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+# Les sondes et /metrics sont exclues pour ne pas fausser les métriques de trafic
+Instrumentator(excluded_handlers=["/health", "/ready", "/metrics"]).instrument(
+    app
+).expose(app, endpoint="/metrics", include_in_schema=False)
 
 
 @app.get("/", tags=["Root"])
@@ -56,5 +66,6 @@ def root():
         "message": f"Bienvenue sur l'API {settings.PROJECT_NAME}",
         "docs": "/docs",
         "health": "/health",
+        "ready": "/ready",
         "metrics": "/metrics",
     }
