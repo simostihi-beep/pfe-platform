@@ -16,9 +16,13 @@ RUN pip install -r requirements.txt
 # ---------- Stage 2 : runtime ----------
 FROM python:3.12-slim AS runtime
 
+# Version injectée par la CD (tag Git ou sha), exposée par /health
+ARG APP_VERSION=dev
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PATH="/opt/venv/bin:$PATH"
+    PATH="/opt/venv/bin:$PATH" \
+    APP_VERSION=${APP_VERSION}
 
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --no-create-home \

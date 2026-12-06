@@ -1,3 +1,11 @@
+# Stack de développement : build local de l'image.
+# Production / staging : voir docker-compose.prod.yml (image GHCR).
+
+x-app: &app
+  build: .
+  image: pfe-platform:local
+  env_file: .env
+
 services:
   db:
     image: postgres:16-alpine
@@ -13,16 +21,36 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    # Pas de "ports" : la base n'est joignable que depuis le réseau backend
+    networks: [backend]
+
+  # Job unique : applique les migrations Alembic puis s'arrête.
+  # L'API ne démarre que s'il a réussi (schéma toujours à jour, même sur une
+  # machine vierge), et un seul conteneur migre, même avec plusieurs replicas.
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
 
   api:
-    build: .
+    <<: *app
     restart: unless-stopped
-    env_file: .env
     ports:
       - "${APP_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks: [frontend, backend]
+
+networks:
+  frontend: {}
+  backend: {}
 
 volumes:
   pgdata:

@@ -1,4 +1,4 @@
-.PHONY: help install dev lint format test coverage security ci clean
+.PHONY: help install dev lint format test coverage security ci clean up down logs migrate deploy create-admin status
 
 help:
 	@echo "Commandes disponibles :"
@@ -11,6 +11,13 @@ help:
 	@echo "  make security   - Analyse de securite (Bandit + pip-audit)"
 	@echo "  make ci         - Reproduit la CI en local (lint + couverture + securite)"
 	@echo "  make clean      - Nettoie les fichiers de cache Python"
+	@echo "  make up         - Lance la stack Docker de dev (migrations comprises)"
+	@echo "  make down       - Arrête la stack Docker de dev"
+	@echo "  make logs       - Suit les logs de l'API"
+	@echo "  make migrate    - Rejoue les migrations Alembic dans Docker"
+	@echo "  make deploy ENV=staging TAG=develop  - Déploie une image GHCR (rollback auto)"
+	@echo "  make create-admin ENV=staging        - Crée le premier administrateur"
+	@echo "  make status ENV=staging              - État des conteneurs déployés"
 
 install:
 	pip install -r requirements.txt -r requirements-dev.txt
@@ -41,3 +48,32 @@ ci: lint coverage security
 clean:
 	rm -rf .pytest_cache .coverage coverage.xml
 	find . -type d -name __pycache__ -exec rm -rf {} +
+
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f api
+
+migrate:
+	docker compose run --rm migrate
+
+# ---------------------------------------------------------------------------
+# Déploiement manuel staging / prod (voir docs/deploiement.md)
+# ---------------------------------------------------------------------------
+ENV ?= staging
+PROD_COMPOSE = ENV_FILE=.env.$(ENV) IMAGE_TAG=$$(cat .deploy/$(ENV).tag) \
+	docker compose -p pfe-$(ENV) -f docker-compose.prod.yml --env-file .env.$(ENV)
+
+deploy:
+	@test -n "$(TAG)" || (echo "Usage : make deploy ENV=staging|prod TAG=<tag>" && exit 2)
+	./scripts/deploy.sh $(ENV) $(TAG)
+
+create-admin:
+	$(PROD_COMPOSE) run --rm --no-deps migrate python -m app.commands.create_admin
+
+status:
+	$(PROD_COMPOSE) ps

@@ -43,8 +43,12 @@ cp .env.example .env
 
 ### 4. Lancer la stack avec Docker Compose
 ```bash
-docker compose up -d --build
+docker compose up -d --build   # ou : make up
 ```
+
+Au démarrage, le service `migrate` applique les migrations Alembic (`alembic upgrade head`)
+puis s'arrête ; l'API ne démarre qu'une fois le schéma à jour. La base n'expose aucun port :
+elle n'est joignable que depuis le réseau Docker `backend`.
 
 - **Application Web / API :** [http://localhost:8000](http://localhost:8000)
 - **Documentation OpenAPI :** [http://localhost:8000/docs](http://localhost:8000/docs)
@@ -70,4 +74,43 @@ La CI GitHub Actions exécute 4 jobs bloquants sur chaque Pull Request :
 
 Un scan complet (pip-audit, Bandit, Trivy image + dépôt) tourne aussi chaque lundi (`security.yml`).
 Les actions de sécurité tierces sont **épinglées par SHA de commit** (jamais par tag mutable).
+
+---
+
+## 📦 Livraison continue (CD)
+
+Le workflow `cd.yml` construit l'image, la scanne avec Trivy **avant** publication, puis la pousse sur GHCR (`ghcr.io/simostihi-beep/pfe-platform`) :
+
+| Événement | Tags publiés | Environnement GitHub |
+|---|---|---|
+| push sur `develop` | `develop`, `sha-xxxxxxx` | `staging` |
+| tag `vX.Y.Z` | `X.Y.Z`, `X.Y`, `latest`, `sha-xxxxxxx` | `prod` (approbation manuelle) |
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0   # publie la version 1.0.0
+```
+
+### Déployer (staging / prod)
+
+```bash
+cp .env.prod.example .env.staging          # puis remplacer les secrets
+make deploy ENV=staging TAG=develop        # pull + migrations + smoke test /ready
+make create-admin ENV=staging              # premier administrateur
+```
+
+En cas d'échec du smoke test, la version précédente est redéployée automatiquement.
+Guide complet (environnements GitHub, secrets, rollback, dépannage) : [`docs/deploiement.md`](docs/deploiement.md).
+
+---
+
+## 🩺 Observabilité de base
+
+| Endpoint | Rôle |
+|---|---|
+| `/health` | *Liveness* : le processus répond (utilisé par le `HEALTHCHECK` Docker), renvoie la version |
+| `/ready` | *Readiness* : la base est joignable (503 sinon), utilisé par le déploiement |
+| `/metrics` | Métriques Prometheus |
+
+Les logs sont en JSON sur la sortie standard (`LOG_FORMAT=text` pour le dev), avec un
+`request_id` repris de l'en-tête `X-Request-ID` ou généré, et renvoyé dans la réponse.
 
