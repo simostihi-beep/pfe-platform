@@ -1,0 +1,81 @@
+# Déploiement staging / prod à partir de l'image publiée sur GHCR (aucun build).
+# Utilisé par scripts/deploy.sh :
+#   IMAGE_TAG=1.0.0 docker compose -p pfe-prod -f docker-compose.prod.yml \
+#     --env-file .env.prod up -d
+# Le même fichier sert aux deux environnements : seuls le projet Compose (-p)
+# et le fichier d'environnement changent.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  image: ghcr.io/simostihi-beep/pfe-platform:${IMAGE_TAG:?IMAGE_TAG est requis (ex. develop, 1.0.0)}
+  env_file: ${ENV_FILE:-.env.prod}
+  environment:
+    APP_VERSION: ${IMAGE_TAG}
+  logging: *logging
+  # Durcissement : système de fichiers en lecture seule, aucun privilège
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+    logging: *logging
+    networks: [backend]
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+    networks: [backend]
+
+  api:
+    <<: *app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+    networks: [frontend, backend]
+
+networks:
+  frontend: {}
+  # internal : pas d'accès Internet depuis le réseau de la base
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
