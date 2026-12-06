@@ -21,7 +21,7 @@ app = FastAPI(
         "Plateforme de gestion des projets de fin d'études (PFE) "
         "avec CI/CD, sécurité et observabilité. (ENSA Fès)"
     ),
-    version="1.0.0",
+    version=settings.APP_VERSION,
     debug=settings.DEBUG,
     docs_url="/docs",
     redoc_url="/redoc",
@@ -46,7 +46,10 @@ app.include_router(defenses_router)
 app.include_router(web_router)
 
 # Instrumentation Prometheus pour les métriques (/metrics)
-Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+# Les sondes et /metrics sont exclues pour ne pas fausser les métriques de trafic
+Instrumentator(excluded_handlers=["/health", "/ready", "/metrics"]).instrument(
+    app
+).expose(app, endpoint="/metrics", include_in_schema=False)
 
 
 @app.get("/", tags=["Root"])
@@ -56,5 +59,6 @@ def root():
         "message": f"Bienvenue sur l'API {settings.PROJECT_NAME}",
         "docs": "/docs",
         "health": "/health",
+        "ready": "/ready",
         "metrics": "/metrics",
     }
