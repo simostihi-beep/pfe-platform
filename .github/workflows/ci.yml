@@ -93,7 +93,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build de l'image Docker
-        run: docker build -t pfe-app:ci .
+        run: docker build --pull -t pfe-app:ci .
       # Action epinglee par SHA de commit : les tags de trivy-action ont ete
       # detournes en mars 2026 (GHSA-69fq-xp46-6x23). Ne jamais utiliser un tag mutable.
       - name: Trivy (scan de l'image)
