@@ -1,0 +1,50 @@
+name: Security
+
+# Scan de securite complet, hebdomadaire (plan §6.1) + declenchement manuel.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # chaque lundi, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: pip-audit + bandit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install bandit pip-audit
+      - name: pip-audit (dependances de production)
+        run: pip-audit -r requirements.txt --desc on
+      - name: Bandit (rapport complet, toutes severites)
+        run: bandit -r app
+
+  image:
+    name: trivy (image + depot)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build de l'image Docker
+        run: docker build --pull -t pfe-app:weekly .
+      - name: Trivy - image
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: pfe-app:weekly
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+      - name: Trivy - systeme de fichiers (secrets, misconfigurations)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true

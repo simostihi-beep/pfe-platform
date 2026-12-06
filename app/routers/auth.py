@@ -59,7 +59,8 @@ def login(login_data: LoginRequest, db: Session = Depends(get_db)):
         subject=user.id,
         role=user.role.value,
     )
-    return Token(access_token=access_token, token_type="bearer")
+    # nosec B106 : "bearer" est le type de jeton OAuth2, pas un mot de passe
+    return Token(access_token=access_token, token_type="bearer")  # nosec B106
 
 
 @router.get(
