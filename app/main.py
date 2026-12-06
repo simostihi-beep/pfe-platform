@@ -5,7 +5,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.core.config import settings
-from app.routers import auth_router, health_router, projects_router, web_router
+from app.routers import (
+    auth_router,
+    health_router,
+    milestones_router,
+    projects_router,
+    web_router,
+)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -32,6 +38,7 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(projects_router)
+app.include_router(milestones_router)
 app.include_router(web_router)
 
 # Instrumentation Prometheus pour les métriques (/metrics)
