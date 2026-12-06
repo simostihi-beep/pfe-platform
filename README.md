@@ -90,3 +90,27 @@ Le workflow `cd.yml` construit l'image, la scanne avec Trivy **avant** publicati
 git tag v1.0.0 && git push origin v1.0.0   # publie la version 1.0.0
 ```
 
+### Déployer (staging / prod)
+
+```bash
+cp .env.prod.example .env.staging          # puis remplacer les secrets
+make deploy ENV=staging TAG=develop        # pull + migrations + smoke test /ready
+make create-admin ENV=staging              # premier administrateur
+```
+
+En cas d'échec du smoke test, la version précédente est redéployée automatiquement.
+Guide complet (environnements GitHub, secrets, rollback, dépannage) : [`docs/deploiement.md`](docs/deploiement.md).
+
+---
+
+## 🩺 Observabilité de base
+
+| Endpoint | Rôle |
+|---|---|
+| `/health` | *Liveness* : le processus répond (utilisé par le `HEALTHCHECK` Docker), renvoie la version |
+| `/ready` | *Readiness* : la base est joignable (503 sinon), utilisé par le déploiement |
+| `/metrics` | Métriques Prometheus |
+
+Les logs sont en JSON sur la sortie standard (`LOG_FORMAT=text` pour le dev), avec un
+`request_id` repris de l'en-tête `X-Request-ID` ou généré, et renvoyé dans la réponse.
+
