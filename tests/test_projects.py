@@ -142,6 +142,8 @@ def test_supervisor_can_reject_submitted_project(
     )
     assert rej_ok.status_code == 200
     assert rej_ok.json()["status"] == "rejected"
+    # Le motif du refus est conservé et visible par l'étudiant (US2)
+    assert rej_ok.json()["review_comment"] == "Périmètre trop flou, à reformuler"
 
 
 def test_admin_can_assign_supervisor(
@@ -156,6 +158,27 @@ def test_admin_can_assign_supervisor(
         headers=student_auth_headers,
     )
     project_id = create_res.json()["id"]
+
+    # Avant validation : l'affectation est refusée (US3)
+    early = client.post(
+        f"/projects/{project_id}/assign-supervisor",
+        json={"supervisor_id": test_supervisor.id},
+        headers=admin_auth_headers,
+    )
+    assert early.status_code == 409
+
+    client.patch(
+        f"/projects/{project_id}/status",
+        json={"status": "submitted"},
+        headers=student_auth_headers,
+    )
+    validated = client.patch(
+        f"/projects/{project_id}/status",
+        json={"status": "validated", "comment": "Sujet pertinent"},
+        headers=admin_auth_headers,
+    )
+    assert validated.status_code == 200
+    assert validated.json()["review_comment"] == "Sujet pertinent"
 
     assign_res = client.post(
         f"/projects/{project_id}/assign-supervisor",

@@ -25,6 +25,8 @@ class Project(Base):
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
     company = Column(String(255), nullable=True)
+    # Commentaire de l'encadrant lors de la validation ou du refus (US2)
+    review_comment = Column(Text, nullable=True)
     status = Column(
         Enum(
             ProjectStatus,
