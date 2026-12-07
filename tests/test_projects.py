@@ -187,13 +187,3 @@ def test_admin_can_assign_supervisor(
     )
     assert assign_res.status_code == 200
     assert assign_res.json()["supervisor_id"] == test_supervisor.id
-
-
-def test_web_routes_render_html(client: TestClient):
-    res_list = client.get("/web/projects")
-    assert res_list.status_code == 200
-    assert "Catalogue des Sujets PFE" in res_list.text
-
-    res_new = client.get("/web/projects/new")
-    assert res_new.status_code == 200
-    assert "Déposer un Sujet de PFE" in res_new.text

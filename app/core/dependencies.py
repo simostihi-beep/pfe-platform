@@ -3,19 +3,19 @@
 from typing import List
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.models.user import User, UserRole
 
-# Déclaration OAuth2 avec URL du endpoint d'authentification
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+# Déclaration Bearer JWT pour Swagger UI et l'API
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     """Valide le token JWT et récupère l'utilisateur courant en base."""
@@ -25,7 +25,10 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    payload = decode_access_token(token)
+    if credentials is None:
+        raise credentials_exception
+
+    payload = decode_access_token(credentials.credentials)
     if payload is None:
         raise credentials_exception
 
