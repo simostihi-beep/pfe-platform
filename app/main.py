@@ -14,7 +14,6 @@ from app.routers import (
     milestones_router,
     projects_router,
     users_router,
-    web_router,
 )
 
 configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
@@ -50,7 +49,6 @@ app.include_router(users_router)
 app.include_router(projects_router)
 app.include_router(milestones_router)
 app.include_router(defenses_router)
-app.include_router(web_router)
 
 # Instrumentation Prometheus pour les métriques (/metrics)
 # Les sondes et /metrics sont exclues pour ne pas fausser les métriques de trafic
